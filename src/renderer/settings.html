@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'self'; script-src 'self'">
+  <title>Pink Chat Overlay</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Pink Chat Overlay</h1>
+        <p class="muted">Chatul tău de pe toate platformele, peste joc, cât timp ești live.</p>
+      </div>
+    </div>
+    <div id="server" class="pill">…</div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <main>
+    <section>
+      <div class="section-head">
+        <h2>Conturile tale</h2>
+        <button id="refresh" class="ghost" type="button">Reîmprospătează</button>
+      </div>
+      <p class="muted small">Apar aici doar conturile pe care ai dovedit că sunt ale tale. Overlay-ul pornește singur când intri live pe oricare dintre ele și dispare când termini.</p>
+      <ul id="accounts" class="accounts"></ul>
+      <p id="no-accounts" class="empty" hidden>Niciun cont încă. Adaugă primul mai jos.</p>
+
+      <h3>Adaugă un cont</h3>
+      <div class="platforms" role="tablist">
+        <button type="button" data-platform="tiktok">TikTok</button>
+        <button type="button" data-platform="youtube">YouTube</button>
+        <button type="button" data-platform="twitch">Twitch</button>
+        <button type="button" data-platform="kick">Kick</button>
+      </div>
+
+      <div id="add-oauth" class="panel" hidden>
+        <p>Te loghezi pe <strong class="pname"></strong> în browser și aprobi. Aplicația primește doar numele contului, fără acces la el.</p>
+        <button id="oauth-go" class="primary" type="button">Conectează</button>
+        <div id="oauth-wait" class="wait" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Aștept să termini autorizarea în browser…</span>
+          <button id="oauth-cancel" class="ghost" type="button">Anulează</button>
+        </div>
+      </div>
+
+      <div id="add-code" class="panel" hidden>
+        <form id="claim-form" class="row">
+          <label class="grow">
+            <span class="lbl">Contul tău <span class="pname"></span></span>
+            <input id="claim-handle" autocomplete="off" spellcheck="false" required>
+          </label>
+          <button class="primary" type="submit">Generează cod</button>
+        </form>
+        <div id="claim-box" class="claim" hidden>
+          <div class="code-row">
+            <code id="claim-code"></code>
+            <button id="copy" class="ghost" type="button">Copiază</button>
+          </div>
+          <ol class="steps">
+            <li>Copiază codul de mai sus.</li>
+            <li id="claim-where"></li>
+            <li>Salvează, apoi apasă <strong>Verifică</strong>. Codul e valabil 30 de minute.</li>
+            <li>După verificare îl poți șterge.</li>
+          </ol>
+          <div class="row">
+            <button id="verify" class="primary" type="button">Verifică</button>
+            <button id="open-profile" class="ghost" type="button">Deschide pagina</button>
+          </div>
+          <p id="claim-result" class="small" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Overlay</h2>
+        <div class="row">
+          <button id="move" class="ghost" type="button">Mută overlay-ul</button>
+          <button id="test" class="ghost" type="button">Mesaje de test</button>
+        </div>
+      </div>
+      <div class="grid">
+        <label class="switch"><input type="checkbox" data-key="enabled"><span>Overlay activ</span></label>
+        <label class="switch"><input type="checkbox" data-key="hideFromCapture"><span>Ascuns de la captură (nu apare pe stream)</span></label>
+        <label class="switch"><input type="checkbox" data-key="showIcons"><span>Iconița platformei</span></label>
+        <label class="switch"><input type="checkbox" data-key="useColors"><span>Culorile numelor din chat</span></label>
+        <label class="switch" id="autostart-row"><input type="checkbox" data-key="autostart"><span>Pornește cu Windows</span></label>
+      </div>
+      <div class="sliders">
+        <label><span class="lbl">Opacitate fundal mesaje <output data-for="bgOpacity"></output></span>
+          <input type="range" data-key="bgOpacity" min="0" max="1" step="0.05"></label>
+        <label><span class="lbl">Mărime text <output data-for="fontSize"></output></span>
+          <input type="range" data-key="fontSize" min="10" max="40" step="1"></label>
+        <label><span class="lbl">Lățime <output data-for="width"></output></span>
+          <input type="range" data-key="width" min="220" max="1200" step="10"></label>
+        <label><span class="lbl">Înălțime <output data-for="height"></output></span>
+          <input type="range" data-key="height" min="120" max="1400" step="10"></label>
+        <label><span class="lbl">Mesaje afișate <output data-for="maxMessages"></output></span>
+          <input type="range" data-key="maxMessages" min="1" max="50" step="1"></label>
+        <label><span class="lbl">Cât stă un mesaj <output data-for="lifetime"></output></span>
+          <input type="range" data-key="lifetime" min="0" max="300" step="5"></label>
+      </div>
+      <div class="row hotkeys">
+        <label class="grow"><span class="lbl">Tastă: pornește/oprește overlay-ul</span>
+          <input data-key="hotkeyToggle" data-text spellcheck="false"></label>
+        <label class="grow"><span class="lbl">Tastă: mută overlay-ul</span>
+          <input data-key="hotkeyEdit" data-text spellcheck="false"></label>
+      </div>
+      <p id="hotkey-error" class="warn small" hidden></p>
+      <p class="muted small">Overlay-ul stă deasupra jocurilor în modul <strong>Borderless / Windowed Fullscreen</strong>. În fullscreen exclusiv Windows nu permite nicio fereastră deasupra jocului.</p>
+    </section>
+
+    <section>
+      <details>
+        <summary>Avansat</summary>
+        <div class="row">
+          <label class="grow"><span class="lbl">Server (se aplică după repornire)</span>
+            <input data-key="serverUrl" data-text spellcheck="false"></label>
+        </div>
+        <div class="row">
+          <label class="grow"><span class="lbl">Kick: cheie Pusher</span>
+            <input data-key="kickPusherKey" data-text spellcheck="false"></label>
+          <label><span class="lbl">Cluster</span>
+            <input data-key="kickPusherCluster" data-text spellcheck="false" size="6"></label>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    <span id="version"></span> ·
+    Software liber, licență GNU AGPL-3.0 (folosește TikTok-Live-Connector).
+    <a id="source" href="#" hidden>Codul sursă</a>
+  </footer>
+  <script src="settings.js"></script>
+</body>
+</html>

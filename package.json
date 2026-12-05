@@ -1,0 +1,72 @@
+{
+  "name": "pink-chat-overlay",
+  "productName": "Pink Chat Overlay",
+  "version": "1.0.0",
+  "description": "Chatul tău live de pe TikTok, YouTube, Twitch și Kick, afișat peste jocuri și aplicații full screen cât timp ești live.",
+  "author": "DJ Pinkie",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://pinkie.ro",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "type": "module",
+  "main": "src/main/main.mjs",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.mjs\"",
+    "dist": "electron-builder --win nsis zip",
+    "dist:dir": "electron-builder --win dir",
+    "dist:zip": "electron-builder --win zip"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "ro.pinkie.chatoverlay",
+    "productName": "Pink Chat Overlay",
+    "copyright": "DJ Pinkie · AGPL-3.0",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "Pink-Chat-Overlay-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Pink Chat Overlay",
+      "license": "LICENSE",
+      "runAfterFinish": true,
+      "artifactName": "Pink-Chat-Overlay-Setup-${version}.${ext}"
+    }
+  }
+}
