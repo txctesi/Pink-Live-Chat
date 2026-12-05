@@ -179,7 +179,7 @@ export function youtubeChat(json) {
 // ------------------------------------------------------------------ TikTok (tiktok-live-connector chat event)
 export function tiktokMessage(event) {
   const u = event?.user || {};
-  return message('tiktok', u.nickname || u.uniqueId || u.displayId, event?.comment, {
+    return message('tiktok', u.nickname || u.uniqueId || u.displayId, event?.content ?? event?.comment, {
     id: event?.common?.msgId ? String(event.common.msgId) : (event?.msgId ? String(event.msgId) : null),
   });
 }
