@@ -58,6 +58,14 @@ export class Connector extends EventEmitter {
     if (msg && !this.stopped) this.emit('message', msg);
   }
 
+  alert(ev) {
+    if (ev && !this.stopped) this.emit('alert', ev);
+  }
+
+  viewers(n) {
+    if (Number.isSafeInteger(n) && n >= 0 && !this.stopped) this.emit('viewers', { key: this.key, viewers: n });
+  }
+
   // Implemented by subclasses
   run() {}
   close() {}

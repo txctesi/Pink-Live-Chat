@@ -17,6 +17,14 @@ export const DEFAULTS = Object.freeze({
   autostart: false,
   hotkeyToggle: 'Control+Alt+O',
   hotkeyEdit: 'Control+Alt+P',
+  viewerBar: false,         // viewers per platform, top-right corner
+  barScale: 1,
+  alertsEnabled: true,      // gifts / subs / bits in the centre of the screen
+  alertTikTok: true,
+  alertTwitch: true,
+  alertKick: true,
+  alertDuration: 6,         // seconds
+  alertScale: 1,
   kickPusherKey: '32cbd69e4b950bf97679',
   kickPusherCluster: 'us2',
 });
@@ -40,7 +48,11 @@ export function sanitize(input, base = DEFAULTS) {
   if ('fontSize' in i) s.fontSize = Math.round(num(i.fontSize, 10, 40, base.fontSize));
   if ('maxMessages' in i) s.maxMessages = Math.round(num(i.maxMessages, 1, 50, base.maxMessages));
   if ('lifetime' in i) s.lifetime = Math.round(num(i.lifetime, 0, 600, base.lifetime));
-  for (const k of ['showIcons', 'useColors', 'hideFromCapture', 'autostart']) if (k in i) s[k] = bool(i[k], base[k]);
+  for (const k of ['showIcons', 'useColors', 'hideFromCapture', 'autostart', 'viewerBar', 'alertsEnabled',
+    'alertTikTok', 'alertTwitch', 'alertKick']) if (k in i) s[k] = bool(i[k], base[k]);
+  if ('barScale' in i) s.barScale = Math.round(num(i.barScale, 0.5, 2.5, base.barScale) * 20) / 20;
+  if ('alertScale' in i) s.alertScale = Math.round(num(i.alertScale, 0.4, 2.5, base.alertScale) * 20) / 20;
+  if ('alertDuration' in i) s.alertDuration = Math.round(num(i.alertDuration, 2, 60, base.alertDuration));
   const hk = /^(?:(?:Control|Ctrl|Alt|Shift|Super|CommandOrControl)\+){1,3}(?:[A-Z0-9]|F[1-9]|F1[0-2])$/;
   if ('hotkeyToggle' in i) s.hotkeyToggle = str(i.hotkeyToggle, hk, base.hotkeyToggle);
   if ('hotkeyEdit' in i) s.hotkeyEdit = str(i.hotkeyEdit, hk, base.hotkeyEdit);

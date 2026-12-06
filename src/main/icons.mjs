@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sniff as mime } from './images.mjs';
 
 // Platform icons shown before each message. Like Pink Live Bot: if you drop the official brand-kit file in
 // <userData>/icons/<platform>.png it is used; otherwise the icon each platform serves itself is downloaded once
@@ -12,14 +13,6 @@ const SOURCES = {
 };
 const MAX_AGE = 30 * 86400 * 1000;
 const MAX_BYTES = 256 * 1024;
-
-function mime(buf) {
-  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  if (buf[0] === 0 && buf[1] === 0 && buf[2] === 1 && buf[3] === 0) return 'image/x-icon';
-  if (buf.subarray(0, 3).toString('hex') === 'ffd8ff') return 'image/jpeg';
-  if (buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
-  return null;
-}
 
 function dataUrl(file) {
   try {

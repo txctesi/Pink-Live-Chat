@@ -13,6 +13,7 @@ export class ChatManager extends EventEmitter {
     this.opts = opts; // { fetch, pusherKey, pusherCluster }
     this.active = new Map(); // key -> { conn, misses, streamId }
     this.seen = new Set();
+    this.liveViewers = new Map(); // key -> viewers reported by the chat connection itself (TikTok)
   }
 
   create(acc) {
@@ -39,6 +40,8 @@ export class ChatManager extends EventEmitter {
       if (!conn) continue;
       conn.on('message', m => this.dedupe(m) && this.emit('message', m));
       conn.on('state', s => this.emit('state', s));
+      conn.on('alert', ev => this.emit('alert', ev));
+      conn.on('viewers', v => { this.liveViewers.set(v.key, v.viewers); this.emit('viewers', v); });
       this.active.set(key, { conn, misses: 0, streamId: a.stream_id || null });
       conn.start();
     }
@@ -63,6 +66,7 @@ export class ChatManager extends EventEmitter {
     const cur = this.active.get(key);
     if (!cur) return;
     this.active.delete(key);
+    this.liveViewers.delete(key);
     cur.conn.stop();
     cur.conn.removeAllListeners();
     this.emit('state', { key, state: 'stopped', error: null });

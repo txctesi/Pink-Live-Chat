@@ -4,9 +4,11 @@ import { app, BrowserWindow, Menu, Tray, globalShortcut, ipcMain, nativeImage, n
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { AlertQueue } from './alerts.mjs';
 import { ChatManager } from './chat/manager.mjs';
 import { message } from './chat/parse.mjs';
 import { loadIcons } from './icons.mjs';
+import { ImageCache } from './images.mjs';
 import { ServerApi } from './server-api.mjs';
 import { SettingsStore, TokenStore } from './settings-store.mjs';
 
@@ -27,6 +29,8 @@ if (!app.requestSingleInstanceLock()) {
 app.setAppUserModelId('ro.pinkie.chatoverlay');
 
 let settings, tokens, api, manager, tray, overlay = null, settingsWin = null;
+let barWin = null, alertWin = null, alerts, images;
+let alertHideTimer = null;
 let accounts = [];                      // last /status answer
 let server = { ok: null, error: null, at: 0 };
 let editMode = false;
@@ -56,22 +60,131 @@ function sendOverlay(channel, payload) {
   if (overlay && !overlay.isDestroyed()) overlay.webContents.send(channel, payload);
 }
 
-function createOverlay() {
-  overlay = new BrowserWindow({
-    ...overlayBounds(),
+// A transparent, click-through, always-on-top window (chat, viewer bar, alerts).
+function createLayer(bounds, preload, page, title) {
+  const win = new BrowserWindow({
+    ...bounds,
     show: false, frame: false, transparent: true, backgroundColor: '#00000000',
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
-    skipTaskbar: true, focusable: false, hasShadow: false, alwaysOnTop: true, title: 'Pink Chat Overlay',
+    skipTaskbar: true, focusable: false, hasShadow: false, alwaysOnTop: true, title,
     webPreferences: {
-      preload: join(ROOT, 'src', 'preload', 'overlay.cjs'),
+      preload: join(ROOT, 'src', 'preload', preload),
       contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false,
     },
   });
-  overlay.setAlwaysOnTop(true, 'screen-saver');
-  overlay.setIgnoreMouseEvents(true);
-  overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  overlay.setContentProtection(settings.get().hideFromCapture);
-  overlay.loadFile(join(ROOT, 'src', 'renderer', 'overlay.html'));
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true);
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.setContentProtection(settings.get().hideFromCapture);
+  win.loadFile(join(ROOT, 'src', 'renderer', page));
+  return win;
+}
+
+function showLayer(win) {
+  if (win && !win.isDestroyed() && !win.isVisible()) {
+    win.showInactive();
+    win.setAlwaysOnTop(true, 'screen-saver');
+  }
+}
+
+function hideLayer(win) {
+  if (win && !win.isDestroyed() && win.isVisible()) win.hide();
+}
+
+function send(win, channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+// ---------------------------------------------------------------- viewer bar (top right)
+function barBounds() {
+  const s = settings.get();
+  const a = screen.getPrimaryDisplay().workArea;
+  const width = Math.round(720 * s.barScale);
+  const height = Math.round(64 * s.barScale);
+  return { x: a.x + a.width - width - 12, y: a.y + 10, width, height };
+}
+
+function barItems() {
+  const preview = Date.now() < previewUntil;
+  if (preview && !accounts.some(a => a.live === true)) {
+    return [{ platform: 'tiktok', viewers: 128 }, { platform: 'youtube', viewers: 42 }, { platform: 'twitch', viewers: 17 },
+      { platform: 'kick', viewers: 5 }];
+  }
+  return accounts.filter(a => a.live === true).map(a => {
+    const own = manager.liveViewers.get(`${a.platform}:${a.handle}`);
+    return { platform: a.platform, handle: a.handle, viewers: Number.isSafeInteger(own) ? own : a.viewers ?? null };
+  });
+}
+
+let barQueued = false;
+function updateBar() {
+  if (barQueued) return;
+  barQueued = true;
+  setTimeout(() => {
+    barQueued = false;
+    if (!barWin) return;
+    const s = settings.get();
+    const items = barItems();
+    send(barWin, 'bar:data', { items, icons, scale: s.barScale });
+    if (s.viewerBar && s.enabled && items.length) showLayer(barWin); else hideLayer(barWin);
+  }, 150);
+}
+
+// ---------------------------------------------------------------- alerts (centre of the screen)
+function alertBounds() {
+  const s = settings.get();
+  const a = screen.getPrimaryDisplay().workArea;
+  const width = Math.round(620 * s.alertScale);
+  const height = Math.round(560 * s.alertScale);
+  return { x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2), width, height };
+}
+
+function alertView(v) {
+  const url = v.item?.image || null;
+  const data = images.peek(url);
+  if (url && !data) {
+    images.get(url).then(img => { if (img && alerts.current?.id === v.id) send(alertWin, 'alert:update', alertView(alerts.view(alerts.current))); });
+  }
+  return { ...v, item: { ...v.item, image: data || null }, icons, scale: settings.get().alertScale,
+    label: LABEL[v.platform] || v.platform };
+}
+
+function setupAlerts() {
+  alerts = new AlertQueue({ durationMs: settings.get().alertDuration * 1000 });
+  alerts.on('show', v => {
+    clearTimeout(alertHideTimer);
+    showLayer(alertWin);
+    send(alertWin, 'alert:show', alertView(v));
+  });
+  alerts.on('update', v => send(alertWin, 'alert:update', alertView(v)));
+  alerts.on('hide', id => {
+    send(alertWin, 'alert:hide', id);
+    clearTimeout(alertHideTimer);
+    alertHideTimer = setTimeout(() => { if (!alerts.current) hideLayer(alertWin); }, 900);
+  });
+  manager.on('alert', ev => {
+    const s = settings.get();
+    const on = { tiktok: s.alertTikTok, twitch: s.alertTwitch, kick: s.alertKick }[ev.platform];
+    if (!s.alertsEnabled || !s.enabled || !on) return;
+    if (ev.item?.image) images.get(ev.item.image); // start downloading while it waits in the queue
+    alerts.push(ev);
+  });
+}
+
+function testAlerts() {
+  const roses = { platform: 'tiktok', user: 'Pink Family', kind: 'gift', mergeKey: 'test:tiktok:rose',
+    item: { name: 'Rose', image: null, icon: 'gift' } };
+  for (let i = 1; i <= 10; i++) {
+    setTimeout(() => alerts.push({ ...roses, id: null, streak: { id: 'test', count: i }, count: 0 }), i * 250);
+  }
+  setTimeout(() => alerts.push({ platform: 'twitch', id: null, mergeKey: 'test:twitch:bits', user: 'PinkFan',
+    kind: 'bits', item: { name: 'bits', image: null, icon: 'bits' }, count: 500 }), 400);
+  setTimeout(() => alerts.push({ platform: 'kick', id: null, mergeKey: 'test:kick:subgift', user: 'kick_user',
+    kind: 'subgift', item: { name: 'Abonamente cadou', image: null, icon: 'star' }, count: 5 }), 500);
+}
+
+function createOverlay() {
+  overlay = createLayer(overlayBounds(), 'overlay.cjs', 'overlay.html', 'Pink Chat Overlay');
   overlay.webContents.on('did-finish-load', () => {
     sendOverlay('overlay:settings', settings.get());
     sendOverlay('overlay:icons', icons);
@@ -92,6 +205,7 @@ function updateOverlay() {
     overlay.hide();
   }
   updateTray();
+  updateBar();
 }
 
 function setEdit(on) {
@@ -197,6 +311,7 @@ function snapshot() {
     accounts: accounts.map(a => ({
       id: a.id, platform: a.platform, handle: a.handle, display_name: a.display_name,
       live: a.live, error: a.error, title: a.title || null, url: a.url || null,
+      viewers: manager.liveViewers.get(`${a.platform}:${a.handle}`) ?? a.viewers ?? null,
       chat: chats[`${a.platform}:${a.handle}`] || null,
     })),
   };
@@ -279,6 +394,12 @@ function registerIpc() {
   handle('settings:set', (_e, partial) => {
     const prev = settings.get();
     const s = settings.update(partial || {});
+    for (const w of [barWin, alertWin]) if (w && !w.isDestroyed()) w.setContentProtection(s.hideFromCapture);
+    if (prev.barScale !== s.barScale) barWin?.setBounds(barBounds());
+    if (prev.alertScale !== s.alertScale) alertWin?.setBounds(alertBounds());
+    alerts.setDuration(s.alertDuration * 1000);
+    if (!s.alertsEnabled) alerts.clear();
+    updateBar();
     if (overlay) {
       overlay.setContentProtection(s.hideFromCapture);
       if (prev.width !== s.width || prev.height !== s.height || JSON.stringify(prev.bounds) !== JSON.stringify(s.bounds)) {
@@ -329,6 +450,7 @@ function registerIpc() {
 
   handle('status:refresh', async () => { await poll(); });
   handle('overlay:test', () => { testMessages(); });
+  handle('alert:test', () => { testAlerts(); });
   handle('overlay:edit', (_e, on) => { setEdit(on === undefined ? !editMode : !!on); });
 
   handle('app:open', (_e, url) => {
@@ -369,30 +491,44 @@ app.whenReady().then(async () => {
   });
   manager = new ChatManager({ fetch: (u, o) => net.fetch(u, o), pusherKey: s.kickPusherKey, pusherCluster: s.kickPusherCluster });
   api.onReset = () => { accounts = []; manager.stopAll(); };
+  images = new ImageCache((u, o) => net.fetch(u, o));
+  manager.on('viewers', () => updateBar());
   manager.on('message', m => {
     recent.push(m);
     if (recent.length > 50) recent.shift();
     sendOverlay('overlay:message', m);
   });
   manager.on('state', () => broadcastState());
-  manager.on('changed', () => updateOverlay());
+  manager.on('changed', () => { updateOverlay(); updateBar(); });
 
   registerIpc();
   createTray();
   createOverlay();
+  barWin = createLayer(barBounds(), 'layers.cjs', 'bar.html', 'Pink Chat Overlay — vieweri');
+  alertWin = createLayer(alertBounds(), 'layers.cjs', 'alert.html', 'Pink Chat Overlay — alerte');
+  barWin.webContents.on('did-finish-load', updateBar);
+  setupAlerts();
   registerHotkeys();
-  screen.on('display-removed', () => overlay?.setBounds(overlayBounds()));
-  screen.on('display-metrics-changed', () => overlay?.setBounds(overlayBounds()));
+  const relayout = () => {
+    overlay?.setBounds(overlayBounds());
+    barWin?.setBounds(barBounds());
+    alertWin?.setBounds(alertBounds());
+  };
+  screen.on('display-removed', relayout);
+  screen.on('display-metrics-changed', relayout);
 
   // Keep the overlay above full-screen (borderless) games that grab the top of the z-order.
   setInterval(() => {
-    if (previewUntil && Date.now() > previewUntil) { previewUntil = 0; updateOverlay(); }
-    if (overlay?.isVisible() && !editMode) { overlay.setAlwaysOnTop(true, 'screen-saver'); overlay.moveTop(); }
+    if (previewUntil && Date.now() > previewUntil) { previewUntil = 0; updateOverlay(); updateBar(); }
+    for (const w of [overlay, barWin, alertWin]) {
+      if (w && !w.isDestroyed() && w.isVisible() && !(w === overlay && editMode)) { w.setAlwaysOnTop(true, 'screen-saver'); w.moveTop(); }
+    }
   }, 3000);
 
   loadIcons(join(dir, 'icons'), (u, o) => net.fetch(u, o)).then(i => {
     icons = i;
     sendOverlay('overlay:icons', icons);
+    updateBar();
     broadcastState();
   }).catch(() => {});
 

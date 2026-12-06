@@ -1,10 +1,11 @@
 import WebSocket from 'ws';
 import { Connector } from './connector.mjs';
 import { parseIrcLine, twitchMessage } from './parse.mjs';
+import { twitchAlert } from './alerts-parse.mjs';
 
 // Read-only, anonymous Twitch IRC over WebSocket ("justinfan" login, no token needed).
 export class TwitchChat extends Connector {
-  constructor(handle, opts) { super('twitch', handle, opts); this.ws = null; this.ping = null; }
+  constructor(handle, opts) { super('twitch', handle, opts); this.ws = null; this.ping = null; this.alertState = { mystery: new Set() }; }
 
   run() {
     this.setState('connecting');
@@ -30,6 +31,7 @@ export class TwitchChat extends Connector {
           this.retry(300, 'error', 'channel_unavailable'); return;
         }
         if (p.command === 'PRIVMSG') this.push(twitchMessage(line));
+        if (p.command === 'PRIVMSG' || p.command === 'USERNOTICE') this.alert(twitchAlert(line, this.alertState));
       }
     });
     ws.on('close', () => { if (ws === this.ws) this.retry(null, 'error', 'disconnected'); });

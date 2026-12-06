@@ -1,6 +1,7 @@
 import WebSocket from 'ws';
 import { Connector } from './connector.mjs';
 import { kickChatroomId, kickMessage } from './parse.mjs';
+import { kickAlert } from './alerts-parse.mjs';
 
 // Kick chat: the chatroom id comes from kick.com/api/v2/channels/<slug> (fetched with Chromium's network
 // stack, which Kick's Cloudflare accepts), then the public Pusher WebSocket that kick.com itself uses.
@@ -9,6 +10,8 @@ export class KickChat extends Connector {
     super('kick', handle, opts);
     this.ws = null;
     this.chatroom = null;
+    this.channelId = null;
+    this.alertState = { recentGifted: new Map() };
   }
 
   async run() {
@@ -19,7 +22,9 @@ export class KickChat extends Connector {
           { headers: { Accept: 'application/json' } });
         if (r.status === 404) { this.retry(600, 'error', 'channel_not_found'); return; }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        this.chatroom = kickChatroomId(await r.json());
+        const info = await r.json();
+        this.chatroom = kickChatroomId(info);
+        this.channelId = Number.isSafeInteger(Number(info?.id)) ? Number(info.id) : null;
         if (!this.chatroom) throw new Error('no chatroom');
       } catch (e) {
         if (!this.stopped) this.retry(null, 'error', 'chatroom_lookup_failed');
@@ -39,10 +44,14 @@ export class KickChat extends Connector {
       try { frame = JSON.parse(raw.toString()); } catch { return; }
       switch (frame.event) {
         case 'pusher:connection_established':
-          send({ event: 'pusher:subscribe', data: { auth: '', channel: `chatrooms.${this.chatroom}.v2` } });
+          // chat + subs on chatrooms.<id>.v2; gifts (Kicks) and some channel events on the other two
+          for (const channel of [`chatrooms.${this.chatroom}.v2`, `chatroom_${this.chatroom}`,
+            ...(this.channelId ? [`channel.${this.channelId}`] : [])]) {
+            send({ event: 'pusher:subscribe', data: { auth: '', channel } });
+          }
           break;
         case 'pusher_internal:subscription_succeeded':
-          this.connected();
+          if (this.state !== 'connected') this.connected();
           break;
         case 'pusher:ping':
           send({ event: 'pusher:pong', data: {} });
@@ -52,6 +61,7 @@ export class KickChat extends Connector {
           break;
         default:
           this.push(kickMessage(frame));
+          this.alert(kickAlert(frame, this.alertState));
       }
     });
     ws.on('close', () => { if (ws === this.ws) this.retry(null, 'error', 'disconnected'); });

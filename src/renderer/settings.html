@@ -116,6 +116,29 @@
     </section>
 
     <section>
+      <div class="section-head">
+        <h2>Vieweri și alerte</h2>
+        <button id="test-alert" class="ghost" type="button">Test alertă</button>
+      </div>
+      <div class="grid">
+        <label class="switch"><input type="checkbox" data-key="viewerBar"><span>Bara de vieweri (dreapta sus)</span></label>
+        <label class="switch"><input type="checkbox" data-key="alertsEnabled"><span>Alerte cadouri în centrul ecranului</span></label>
+        <label class="switch"><input type="checkbox" data-key="alertTikTok"><span>Alerte TikTok (cadouri)</span></label>
+        <label class="switch"><input type="checkbox" data-key="alertTwitch"><span>Alerte Twitch (bits, abonamente)</span></label>
+        <label class="switch"><input type="checkbox" data-key="alertKick"><span>Alerte Kick (Kicks, abonamente)</span></label>
+      </div>
+      <div class="sliders">
+        <label><span class="lbl">Mărime bară vieweri <output data-for="barScale"></output></span>
+          <input type="range" data-key="barScale" min="0.5" max="2.5" step="0.05"></label>
+        <label><span class="lbl">Mărime alertă <output data-for="alertScale"></output></span>
+          <input type="range" data-key="alertScale" min="0.4" max="2.5" step="0.05"></label>
+        <label><span class="lbl">Cât stă o alertă <output data-for="alertDuration"></output></span>
+          <input type="range" data-key="alertDuration" min="2" max="60" step="1"></label>
+      </div>
+      <p class="muted small">Cadourile trimise unul după altul de același om se adună într-o singură alertă (de ex. „Rose ×10”), iar alerta rămâne pe ecran cât timp continuă să vină. „Mesaje de test” arată și bara de vieweri, dacă e pornită.</p>
+    </section>
+
+    <section>
       <details>
         <summary>Avansat</summary>
         <div class="row">

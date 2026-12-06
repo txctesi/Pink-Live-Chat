@@ -12,6 +12,8 @@ Aplicație Windows care îți arată **chatul tău de live** de pe **TikTok, You
 - Vezi **doar chatul conturilor tale**. Un cont apare în aplicație numai după ce dovedești că e al tău.
 - Implicit, overlay-ul e **ascuns de la captură**: tu îl vezi, dar OBS, XSplit și Live Studio nu îl prind pe stream. Se poate dezactiva din setări.
 - Click-urile trec prin overlay, deci nu te încurcă în joc.
+- **Bara de vieweri**, opțională, în dreapta sus: logo-ul fiecărei platforme pe care ești live și numărul de vieweri.
+- **Alerte de cadouri** în centrul ecranului, pentru TikTok, Twitch și Kick. Durata și mărimea se aleg din setări. Cadourile trimise unul după altul de același om se adună într-o singură alertă („Rose ×10”).
 
 ## Pentru utilizatori
 
@@ -42,6 +44,17 @@ aplicația ──────────────────────►
 | TikTok | [TikTok-Live-Connector](https://github.com/zerodytrash/TikTok-Live-Connector) 2.5.0 | semnare prin Euler Stream, nivelul gratuit. Limitele se aplică pe IP, deci fiecare user le are pe ale lui. La limită, reîncearcă după 5 minute |
 
 Serverul (Pink Live Bot) verifică statusul live o dată la 30 de secunde, cu cache comun pentru toți userii. Un live se consideră încheiat după 2 verificări „offline” la rând, ca să nu se închidă chatul la o sughițare a stream-ului.
+
+**Alerte și vieweri:**
+
+| Platformă | Alerte | Vieweri |
+|---|---|---|
+| TikTok | cadouri, cu poza și numele cadoului. Streak-urile se numără cumulat | în timp real, din conexiunea de chat |
+| Twitch | bits (cu GIF-ul de cheer), abonamente, abonamente cadou („×5”, numărate o singură dată) | de la server, la 30 de secunde |
+| Kick | abonamente, abonamente cadou, cadouri Kicks | de la server, la 30 de secunde |
+| YouTube | — | de la server, la 30 de secunde |
+
+Pentru Kick, numele evenimentelor de cadouri (Kicks) nu sunt documentate public, așa că trebuie confirmate pe un live real.
 
 **Iconițele platformelor:** la prima pornire se descarcă iconița servită de fiecare platformă, la fel ca în bot. Dacă vrei logo-urile oficiale din kit-urile de brand, pune `twitch.png`, `youtube.png`, `kick.png` și `tiktok.png` în `%APPDATA%\Pink Chat Overlay\icons\`.
 

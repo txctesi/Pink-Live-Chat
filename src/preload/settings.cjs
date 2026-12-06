@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('pink', {
   removeAccount: id => invoke('account:remove', id),
   refresh: () => invoke('status:refresh'),
   test: () => invoke('overlay:test'),
+  testAlert: () => invoke('alert:test'),
   edit: on => invoke('overlay:edit', on),
   open: url => invoke('app:open', url),
   onState(fn) { ipcRenderer.on('state', (_e, s) => fn(s)); },

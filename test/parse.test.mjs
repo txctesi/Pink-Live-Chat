@@ -76,6 +76,9 @@ test('tiktok chat event and text cleaning', () => {
   assert.equal(m.author, 'DJ Pinkie');
   assert.equal(m.id, 'tiktok:77');
   assert.equal(tiktokMessage({ comment: '', user: { uniqueId: 'x' } }), null);
+  const v2 = tiktokMessage({ content: 'mesaj 2.x', user: { displayId: 'pink.fan', nickname: '' } });
+  assert.equal(v2.text, 'mesaj 2.x');
+  assert.equal(v2.author, 'pink.fan');
   assert.equal(cleanText('a\u0000b'), 'ab');
   assert.equal(cleanText('x'.repeat(900)).length, 500);
 });

@@ -57,6 +57,7 @@
     if (a.error && a.live === null) return 'nu am putut verifica starea, reîncerc';
     if (a.live !== true) return 'offline';
     let s = 'LIVE';
+    if (Number.isSafeInteger(a.viewers)) s += ` · ${new Intl.NumberFormat('ro-RO').format(a.viewers)} vieweri`;
     if (a.chat) s += ` · ${CHAT_ERROR[a.chat.error] || CHAT_STATE[a.chat.state] || a.chat.state}`;
     if (a.title) s += ` · ${a.title}`;
     return s;
@@ -121,6 +122,7 @@
     bgOpacity: v => `${Math.round(v * 100)}%`,
     fontSize: v => `${v}px`, width: v => `${v}px`, height: v => `${v}px`,
     maxMessages: v => String(v), lifetime: v => (Number(v) === 0 ? 'mereu' : `${v}s`),
+    barScale: v => `${Math.round(v * 100)}%`, alertScale: v => `${Math.round(v * 100)}%`, alertDuration: v => `${v}s`,
   };
 
   function renderSettings() {
@@ -276,6 +278,7 @@
   // -------------------------------------------------------------- misc buttons
   $('refresh').addEventListener('click', () => call(pink.refresh()));
   $('test').addEventListener('click', () => call(pink.test()));
+  $('test-alert').addEventListener('click', () => call(pink.testAlert()));
   $('move').addEventListener('click', () => call(pink.edit()));
   $('source').addEventListener('click', e => { e.preventDefault(); if (state?.sourceUrl) pink.open(state.sourceUrl); });
 
