@@ -134,8 +134,8 @@ function updateBar() {
 function alertBounds() {
   const s = settings.get();
   const a = screen.getPrimaryDisplay().workArea;
-  const width = Math.round(620 * s.alertScale);
-  const height = Math.round(560 * s.alertScale);
+  const width = Math.round(660 * s.alertScale);
+  const height = Math.round(260 * s.alertScale);
   return { x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2), width, height };
 }
 
