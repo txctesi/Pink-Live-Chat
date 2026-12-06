@@ -1,4 +1,4 @@
-// Centre-screen alert: <logo> <platform> / gifter / gift picture / ×count + gift name / detail.
+// Centre-screen alert: gift picture on the left; platform, gifter and ×count + gift name on the right.
 (() => {
   const stage = document.getElementById('stage');
   const fmt = new Intl.NumberFormat('ro-RO');
@@ -50,7 +50,12 @@
     line.append(amount, item);
     const detail = document.createElement('div');
     detail.className = 'detail';
-    card.append(head, user, pic, line, detail);
+    line.append(detail);
+    // [gift picture] | platform / gifter / ×count gift (detail)
+    const info = document.createElement('div');
+    info.className = 'info';
+    info.append(head, user, line);
+    card.append(pic, info);
     return { card, user, pic, amount, item, detail };
   }
 
