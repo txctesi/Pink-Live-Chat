@@ -25,6 +25,9 @@ export const DEFAULTS = Object.freeze({
   alertKick: true,
   alertDuration: 6,         // seconds
   alertScale: 1,
+  alertBgOpacity: 0.94,     // background of the alert card, 0..1
+  alertBounds: null,        // {x, y}; null = centre of the primary screen
+  barBounds: null,          // {x, y}; null = top-right of the primary screen
   kickPusherKey: '32cbd69e4b950bf97679',
   kickPusherCluster: 'us2',
 });
@@ -38,9 +41,10 @@ export function sanitize(input, base = DEFAULTS) {
   const i = input || {};
   if ('serverUrl' in i) s.serverUrl = str(i.serverUrl, /^https:\/\/[^\s/?#]+(\/[^\s?#]*)?$/, base.serverUrl).replace(/\/+$/, '');
   if ('enabled' in i) s.enabled = bool(i.enabled, base.enabled);
-  if ('bounds' in i) {
-    const b = i.bounds;
-    s.bounds = b && Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: Math.round(b.x), y: Math.round(b.y) } : null;
+  for (const k of ['bounds', 'alertBounds', 'barBounds']) {
+    if (!(k in i)) continue;
+    const b = i[k];
+    s[k] = b && Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: Math.round(b.x), y: Math.round(b.y) } : null;
   }
   if ('width' in i) s.width = Math.round(num(i.width, 220, 1600, base.width));
   if ('height' in i) s.height = Math.round(num(i.height, 120, 1600, base.height));
@@ -52,6 +56,7 @@ export function sanitize(input, base = DEFAULTS) {
     'alertTikTok', 'alertTwitch', 'alertKick']) if (k in i) s[k] = bool(i[k], base[k]);
   if ('barScale' in i) s.barScale = Math.round(num(i.barScale, 0.5, 2.5, base.barScale) * 20) / 20;
   if ('alertScale' in i) s.alertScale = Math.round(num(i.alertScale, 0.4, 2.5, base.alertScale) * 20) / 20;
+  if ('alertBgOpacity' in i) s.alertBgOpacity = Math.round(num(i.alertBgOpacity, 0, 1, base.alertBgOpacity) * 100) / 100;
   if ('alertDuration' in i) s.alertDuration = Math.round(num(i.alertDuration, 2, 60, base.alertDuration));
   const hk = /^(?:(?:Control|Ctrl|Alt|Shift|Super|CommandOrControl)\+){1,3}(?:[A-Z0-9]|F[1-9]|F1[0-2])$/;
   if ('hotkeyToggle' in i) s.hotkeyToggle = str(i.hotkeyToggle, hk, base.hotkeyToggle);

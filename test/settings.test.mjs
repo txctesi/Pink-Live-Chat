@@ -13,4 +13,8 @@ test('settings are clamped and validated', () => {
   assert.equal(s.bounds, null);
   assert.equal(s.maxMessages, 4);
   assert.equal(sanitize({ serverUrl: 'https://pinkie.ro/bot/' }).serverUrl, 'https://pinkie.ro/bot');
+  const l = sanitize({ alertBounds: { x: 100.6, y: 20 }, barBounds: { x: 'a', y: 1 }, alertBgOpacity: 1.7 });
+  assert.deepEqual(l.alertBounds, { x: 101, y: 20 });
+  assert.equal(l.barBounds, null);
+  assert.equal(l.alertBgOpacity, 1);
 });

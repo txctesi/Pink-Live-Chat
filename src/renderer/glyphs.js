@@ -53,5 +53,22 @@
     return b;
   }
 
-  window.Glyphs = { GLYPHS, NAME, platformMark };
+  // "Drag to move / Done" box shown in move mode (the button ends move mode for every window).
+  function editTools() {
+    const box = document.createElement('div');
+    box.className = 'edit-tools';
+    const hint = document.createElement('span');
+    hint.textContent = 'Trage pentru a muta';
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.textContent = 'Gata';
+    done.addEventListener('click', () => window.layerApi.editDone());
+    box.append(hint, done);
+    document.addEventListener('keydown', e => {
+      if (document.body.classList.contains('editing') && (e.key === 'Escape' || e.key === 'Enter')) window.layerApi.editDone();
+    });
+    return box;
+  }
+
+  window.Glyphs = { GLYPHS, NAME, platformMark, editTools };
 })();

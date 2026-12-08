@@ -122,7 +122,7 @@
     bgOpacity: v => `${Math.round(v * 100)}%`,
     fontSize: v => `${v}px`, width: v => `${v}px`, height: v => `${v}px`,
     maxMessages: v => String(v), lifetime: v => (Number(v) === 0 ? 'mereu' : `${v}s`),
-    barScale: v => `${Math.round(v * 100)}%`, alertScale: v => `${Math.round(v * 100)}%`, alertDuration: v => `${v}s`,
+    barScale: v => `${Math.round(v * 100)}%`, alertBgOpacity: v => `${Math.round(v * 100)}%`, alertScale: v => `${Math.round(v * 100)}%`, alertDuration: v => `${v}s`,
   };
 
   function renderSettings() {
@@ -135,7 +135,8 @@
     }
     for (const o of document.querySelectorAll('output[data-for]')) o.textContent = fmt[o.dataset.for](s[o.dataset.for]);
     $('autostart-row').hidden = !state.packaged;
-    $('move').textContent = state.editMode ? 'Gata cu mutarea' : 'Mută overlay-ul';
+    $('move').textContent = state.editMode ? 'Gata cu mutarea' : 'Mută ferestrele';
+    $('move-layers').textContent = state.editMode ? 'Gata cu mutarea' : 'Mută ferestrele';
     const he = $('hotkey-error');
     he.hidden = !state.hotkeyErrors.length;
     he.textContent = state.hotkeyErrors.length
@@ -279,6 +280,8 @@
   $('refresh').addEventListener('click', () => call(pink.refresh()));
   $('test').addEventListener('click', () => call(pink.test()));
   $('test-alert').addEventListener('click', () => call(pink.testAlert()));
+  $('move-layers').addEventListener('click', () => call(pink.edit()));
+  $('reset-layers').addEventListener('click', () => call(pink.resetLayers(), { okText: 'Chatul, alerta și bara au revenit la pozițiile implicite.' }));
   $('move').addEventListener('click', () => call(pink.edit()));
   $('source').addEventListener('click', e => { e.preventDefault(); if (state?.sourceUrl) pink.open(state.sourceUrl); });
 

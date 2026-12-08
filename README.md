@@ -22,7 +22,7 @@ Aplicație Windows care îți arată **chatul tău de live** de pe **TikTok, You
    - **Twitch / Kick**: apeși **Conectează**, te loghezi în browser și aprobi. Aplicația primește doar numele contului, iar accesul se revocă imediat.
    - **YouTube / TikTok**: scrii canalul sau username-ul și apeși **Generează cod**. Pui codul `PINK-XXXXXX` în descrierea canalului YouTube sau în bio-ul TikTok, salvezi și apeși **Verifică**. După verificare poți șterge codul.
 3. Apasă **Mesaje de test** ca să vezi cum arată overlay-ul.
-4. Ca să-l muți, apasă **Ctrl+Alt+P**, trage-l unde vrei, apoi apasă **Gata** sau Esc. Dimensiunea, transparența, mărimea textului, câte mesaje se văd și cât stau le setezi din fereastra de setări.
+4. Ca să muți chatul, alerta și bara de vieweri, apasă **Ctrl+Alt+P** (sau **Mută ferestrele** în setări). Toate devin mutabile deodată: le tragi unde vrei, apoi apeși **Gata** sau Esc. Pozițiile se păstrează; **Poziții implicite** le readuce la locul de start. Dimensiunea, transparența, mărimea textului, câte mesaje se văd și cât stau le setezi din fereastra de setări.
 5. **Ctrl+Alt+O** pornește sau oprește overlay-ul. Combinațiile de taste se pot schimba din setări.
 
 Aplicația stă în tray, lângă ceas. Click pe iconiță deschide setările, iar click dreapta deschide meniul (inclusiv **Ieșire**).

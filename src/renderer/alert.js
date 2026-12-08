@@ -1,6 +1,12 @@
 // Centre-screen alert: gift picture on the left; platform, gifter and ×count + gift name on the right.
 (() => {
   const stage = document.getElementById('stage');
+  const root = document.documentElement.style;
+  const editTools = window.Glyphs.editTools();
+  function style(v) {
+    if (v.scale) root.setProperty('--s', String(v.scale));
+    if (typeof v.bgOpacity === 'number') root.setProperty('--abg', String(v.bgOpacity));
+  }
   const fmt = new Intl.NumberFormat('ro-RO');
   let current = null; // { id, el, parts }
 
@@ -75,7 +81,7 @@
   }
 
   window.layerApi.on('alert:show', v => {
-    document.documentElement.style.setProperty('--s', String(v.scale || 1));
+    style(v);
     stage.textContent = '';
     const parts = build(v);
     fill(parts, v, false);
@@ -87,6 +93,28 @@
     if (!current || current.id !== v.id) return;
     fill(current.parts, v, true);
   });
+
+  // Move mode: show a sample card (unless a real alert is on screen) so the window can be placed.
+  const SAMPLE = { id: 'sample', platform: 'tiktok', label: 'TikTok', user: 'Previzualizare alertă', kind: 'gift',
+    item: { name: 'Rose', image: null, icon: 'gift' }, count: 10, detail: null };
+  window.layerApi.on('layer:edit', e => {
+    style(e);
+    document.body.classList.toggle('editing', !!e.on);
+    if (e.on) {
+      document.body.append(editTools);
+      if (!current) {
+        const parts = build({ ...SAMPLE, icons: e.icons });
+        fill(parts, { ...SAMPLE, icons: e.icons }, false);
+        stage.textContent = '';
+        stage.append(parts.card);
+        current = { id: 'sample', parts };
+      }
+    } else {
+      editTools.remove();
+      if (current?.id === 'sample') { stage.textContent = ''; current = null; }
+    }
+  });
+  window.layerApi.on('layer:style', style);
 
   window.layerApi.on('alert:hide', id => {
     if (!current || current.id !== id) return;

@@ -44,12 +44,16 @@ let icons = {};
 const recent = [];                      // last messages, replayed if the overlay reloads
 
 // ---------------------------------------------------------------- overlay window
+// A saved position is used only while it is still (mostly) on a connected screen.
+function onScreen(pos, width) {
+  return Boolean(pos) && screen.getAllDisplays().some(({ workArea: a }) =>
+    pos.x < a.x + a.width - 60 && pos.x + width > a.x + 60 && pos.y > a.y - 40 && pos.y < a.y + a.height - 40);
+}
+
 function overlayBounds() {
   const s = settings.get();
   let pos = s.bounds;
-  const onScreen = pos && screen.getAllDisplays().some(({ workArea: a }) =>
-    pos.x < a.x + a.width - 60 && pos.x + s.width > a.x + 60 && pos.y > a.y - 40 && pos.y < a.y + a.height - 60);
-  if (!onScreen) {
+  if (!onScreen(pos, s.width)) {
     const a = screen.getPrimaryDisplay().workArea;
     pos = { x: a.x + a.width - s.width - 24, y: a.y + 96 };
   }
@@ -101,6 +105,7 @@ function barBounds() {
   const a = screen.getPrimaryDisplay().workArea;
   const width = Math.round(720 * s.barScale);
   const height = Math.round(64 * s.barScale);
+  if (onScreen(s.barBounds, width)) return { ...s.barBounds, width, height };
   return { x: a.x + a.width - width - 12, y: a.y + 10, width, height };
 }
 
@@ -126,7 +131,7 @@ function updateBar() {
     const s = settings.get();
     const items = barItems();
     send(barWin, 'bar:data', { items, icons, scale: s.barScale });
-    if (s.viewerBar && s.enabled && items.length) showLayer(barWin); else hideLayer(barWin);
+    if (s.viewerBar && (editMode || (s.enabled && items.length))) showLayer(barWin); else hideLayer(barWin);
   }, 150);
 }
 
@@ -136,6 +141,7 @@ function alertBounds() {
   const a = screen.getPrimaryDisplay().workArea;
   const width = Math.round(660 * s.alertScale);
   const height = Math.round(260 * s.alertScale);
+  if (onScreen(s.alertBounds, width)) return { ...s.alertBounds, width, height };
   return { x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2), width, height };
 }
 
@@ -146,6 +152,7 @@ function alertView(v) {
     images.get(url).then(img => { if (img && alerts.current?.id === v.id) send(alertWin, 'alert:update', alertView(alerts.view(alerts.current))); });
   }
   return { ...v, item: { ...v.item, image: data || null }, icons, scale: settings.get().alertScale,
+    bgOpacity: settings.get().alertBgOpacity,
     label: LABEL[v.platform] || v.platform };
 }
 
@@ -160,7 +167,7 @@ function setupAlerts() {
   alerts.on('hide', id => {
     send(alertWin, 'alert:hide', id);
     clearTimeout(alertHideTimer);
-    alertHideTimer = setTimeout(() => { if (!alerts.current) hideLayer(alertWin); }, 900);
+    alertHideTimer = setTimeout(() => { if (!alerts.current && !editMode) hideLayer(alertWin); }, 900);
   });
   manager.on('alert', ev => {
     const s = settings.get();
@@ -208,23 +215,51 @@ function updateOverlay() {
   updateBar();
 }
 
+function layerStyle() {
+  const s = settings.get();
+  return { scale: s.alertScale, bgOpacity: s.alertBgOpacity, barScale: s.barScale, icons };
+}
+
+// Move mode: the chat, the alert window and the viewer bar (when enabled) can all be dragged at once.
 function setEdit(on) {
   if (!overlay || editMode === on) return;
   editMode = on;
+  const s = settings.get();
+  const layers = [overlay, s.alertsEnabled ? alertWin : null, s.viewerBar ? barWin : null].filter(Boolean);
   if (on) {
-    overlay.setIgnoreMouseEvents(false);
-    overlay.setFocusable(true);
-    overlay.showInactive();
+    clearTimeout(alertHideTimer);
+    for (const w of layers) {
+      w.setIgnoreMouseEvents(false);
+      w.setFocusable(true);
+      w.showInactive();
+    }
     overlay.focus();
   } else {
-    const b = overlay.getBounds();
-    settings.update({ bounds: { x: b.x, y: b.y } });
-    overlay.setIgnoreMouseEvents(true);
-    overlay.setFocusable(false);
+    const pos = w => { const b = w.getBounds(); return { x: b.x, y: b.y }; };
+    settings.update({
+      bounds: pos(overlay),
+      ...(s.alertsEnabled && alertWin ? { alertBounds: pos(alertWin) } : {}),
+      ...(s.viewerBar && barWin ? { barBounds: pos(barWin) } : {}),
+    });
+    for (const w of [overlay, alertWin, barWin]) {
+      if (!w || w.isDestroyed()) continue;
+      w.setIgnoreMouseEvents(true);
+      w.setFocusable(false);
+    }
+    if (!alerts.current) hideLayer(alertWin);
   }
   sendOverlay('overlay:edit', on);
+  send(alertWin, 'layer:edit', { on: on && s.alertsEnabled, ...layerStyle() });
+  send(barWin, 'layer:edit', { on: on && s.viewerBar, ...layerStyle() });
   updateOverlay();
   broadcastState();
+}
+
+function resetPositions() {
+  settings.update({ bounds: null, alertBounds: null, barBounds: null });
+  overlay?.setBounds(overlayBounds());
+  alertWin?.setBounds(alertBounds());
+  barWin?.setBounds(barBounds());
 }
 
 function setEnabled(on) {
@@ -257,7 +292,7 @@ function updateTray() {
     { label: 'Setări și conturi', click: openSettings },
     { label: `Overlay activ (${s.hotkeyToggle.replace('Control', 'Ctrl')})`, type: 'checkbox', checked: s.enabled,
       click: item => setEnabled(item.checked) },
-    { label: editMode ? 'Gata cu mutarea overlay-ului' : `Mută overlay-ul (${s.hotkeyEdit.replace('Control', 'Ctrl')})`,
+    { label: editMode ? 'Gata cu mutarea' : `Mută ferestrele (${s.hotkeyEdit.replace('Control', 'Ctrl')})`,
       click: () => setEdit(!editMode) },
     { label: 'Mesaje de test', click: testMessages },
     { type: 'separator' },
@@ -397,6 +432,10 @@ function registerIpc() {
     for (const w of [barWin, alertWin]) if (w && !w.isDestroyed()) w.setContentProtection(s.hideFromCapture);
     if (prev.barScale !== s.barScale) barWin?.setBounds(barBounds());
     if (prev.alertScale !== s.alertScale) alertWin?.setBounds(alertBounds());
+    if (prev.alertScale !== s.alertScale || prev.alertBgOpacity !== s.alertBgOpacity || prev.barScale !== s.barScale) {
+      send(alertWin, 'layer:style', layerStyle());
+      send(barWin, 'layer:style', layerStyle());
+    }
     alerts.setDuration(s.alertDuration * 1000);
     if (!s.alertsEnabled) alerts.clear();
     updateBar();
@@ -451,6 +490,7 @@ function registerIpc() {
   handle('status:refresh', async () => { await poll(); });
   handle('overlay:test', () => { testMessages(); });
   handle('alert:test', () => { testAlerts(); });
+  handle('layers:reset', () => { if (editMode) setEdit(false); resetPositions(); });
   handle('overlay:edit', (_e, on) => { setEdit(on === undefined ? !editMode : !!on); });
 
   handle('app:open', (_e, url) => {
@@ -462,7 +502,7 @@ function registerIpc() {
 
   // The overlay may only ask to leave edit mode (its "Gata" button / Esc).
   ipcMain.on('overlay:edit-done', event => {
-    if (overlay && event.sender === overlay.webContents) setEdit(false);
+    if ([overlay, alertWin, barWin].some(w => w && !w.isDestroyed() && event.sender === w.webContents)) setEdit(false);
   });
 }
 

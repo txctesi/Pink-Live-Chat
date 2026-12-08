@@ -80,7 +80,7 @@
       <div class="section-head">
         <h2>Overlay</h2>
         <div class="row">
-          <button id="move" class="ghost" type="button">Mută overlay-ul</button>
+          <button id="move" class="ghost" type="button">Mută ferestrele</button>
           <button id="test" class="ghost" type="button">Mesaje de test</button>
         </div>
       </div>
@@ -108,7 +108,7 @@
       <div class="row hotkeys">
         <label class="grow"><span class="lbl">Tastă: pornește/oprește overlay-ul</span>
           <input data-key="hotkeyToggle" data-text spellcheck="false"></label>
-        <label class="grow"><span class="lbl">Tastă: mută overlay-ul</span>
+        <label class="grow"><span class="lbl">Tastă: mută ferestrele (chat, alertă, bară)</span>
           <input data-key="hotkeyEdit" data-text spellcheck="false"></label>
       </div>
       <p id="hotkey-error" class="warn small" hidden></p>
@@ -118,7 +118,11 @@
     <section>
       <div class="section-head">
         <h2>Vieweri și alerte</h2>
-        <button id="test-alert" class="ghost" type="button">Test alertă</button>
+        <div class="row">
+          <button id="move-layers" class="ghost" type="button">Mută ferestrele</button>
+          <button id="reset-layers" class="ghost" type="button">Poziții implicite</button>
+          <button id="test-alert" class="ghost" type="button">Test alertă</button>
+        </div>
       </div>
       <div class="grid">
         <label class="switch"><input type="checkbox" data-key="viewerBar"><span>Bara de vieweri (dreapta sus)</span></label>
@@ -132,10 +136,12 @@
           <input type="range" data-key="barScale" min="0.5" max="2.5" step="0.05"></label>
         <label><span class="lbl">Mărime alertă <output data-for="alertScale"></output></span>
           <input type="range" data-key="alertScale" min="0.4" max="2.5" step="0.05"></label>
+        <label><span class="lbl">Opacitate fundal alertă <output data-for="alertBgOpacity"></output></span>
+          <input type="range" data-key="alertBgOpacity" min="0" max="1" step="0.05"></label>
         <label><span class="lbl">Cât stă o alertă <output data-for="alertDuration"></output></span>
           <input type="range" data-key="alertDuration" min="2" max="60" step="1"></label>
       </div>
-      <p class="muted small">Cadourile trimise unul după altul de același om se adună într-o singură alertă (de ex. „Rose ×10”), iar alerta rămâne pe ecran cât timp continuă să vină. „Mesaje de test” arată și bara de vieweri, dacă e pornită.</p>
+      <p class="muted small">Cadourile trimise unul după altul de același om se adună într-o singură alertă (de ex. „Rose ×10”), iar alerta rămâne pe ecran cât timp continuă să vină. „Mesaje de test” arată și bara de vieweri, dacă e pornită. „Mută ferestrele” (sau Ctrl+Alt+P) face chatul, alerta și bara de vieweri mutabile deodată: le tragi unde vrei și apeși „Gata”.</p>
     </section>
 
     <section>
