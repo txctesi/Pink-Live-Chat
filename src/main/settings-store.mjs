@@ -28,8 +28,8 @@ export const DEFAULTS = Object.freeze({
   alertBgOpacity: 0.94,     // background of the alert card, 0..1
   alertBounds: null,        // {x, y}; null = centre of the primary screen
   barBounds: null,          // {x, y}; null = top-right of the primary screen
-  kickPusherKey: '32cbd69e4b950bf97679',
-  kickPusherCluster: 'us2',
+  kickPusherKey: '',        // empty = ask Kick for its current key (Kick rotates it)
+  kickPusherCluster: '',
 });
 
 const num = (v, min, max, d) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : d);
@@ -61,8 +61,9 @@ export function sanitize(input, base = DEFAULTS) {
   const hk = /^(?:(?:Control|Ctrl|Alt|Shift|Super|CommandOrControl)\+){1,3}(?:[A-Z0-9]|F[1-9]|F1[0-2])$/;
   if ('hotkeyToggle' in i) s.hotkeyToggle = str(i.hotkeyToggle, hk, base.hotkeyToggle);
   if ('hotkeyEdit' in i) s.hotkeyEdit = str(i.hotkeyEdit, hk, base.hotkeyEdit);
-  if ('kickPusherKey' in i) s.kickPusherKey = str(i.kickPusherKey, /^[a-f0-9]{20}$/, base.kickPusherKey);
-  if ('kickPusherCluster' in i) s.kickPusherCluster = str(i.kickPusherCluster, /^[a-z]{2}\d{1,2}$/, base.kickPusherCluster);
+  // The key saved by versions before 1.2.1 is the one Kick retired in October 2026: back to automatic.
+  if ('kickPusherKey' in i) s.kickPusherKey = i.kickPusherKey === '32cbd69e4b950bf97679' ? '' : str(i.kickPusherKey, /^(?:[a-f0-9]{16,40})?$/, base.kickPusherKey);
+  if ('kickPusherCluster' in i) s.kickPusherCluster = str(i.kickPusherCluster, /^(?:[a-z]{2}\d{1,2})?$/, base.kickPusherCluster);
   return s;
 }
 

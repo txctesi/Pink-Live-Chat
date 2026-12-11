@@ -39,7 +39,7 @@ aplicația ──────────────────────►
 | Platformă | Chat | Observații |
 |---|---|---|
 | Twitch | IRC WebSocket, citire anonimă | fără token |
-| Kick | WebSocket-ul public Pusher folosit de kick.com | ID-ul camerei de chat vine din `kick.com/api/v2/channels/<slug>`. Cheia Pusher se poate schimba din **Avansat**, dacă Kick o schimbă |
+| Kick | WebSocket-ul public Pusher folosit de kick.com | ID-ul camerei de chat vine din `kick.com/api/v2/channels/<slug>`. Cheia Pusher o cere automat de la Kick (`web.kick.com/api/v1/realtime/connection`), cum face și kick.com; în **Avansat** poți pune una manual |
 | YouTube | pagina `live_chat` + `youtubei/get_live_chat`, ca în browser | fără cotă API, view „Live chat” (nefiltrat) |
 | TikTok | [TikTok-Live-Connector](https://github.com/zerodytrash/TikTok-Live-Connector) 2.5.0 | semnare prin Euler Stream, nivelul gratuit. Limitele se aplică pe IP, deci fiecare user le are pe ale lui. La limită, reîncearcă după 5 minute |
 

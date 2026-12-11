@@ -12,6 +12,7 @@
     signing_limit: 'limită temporară TikTok, reîncerc în 5 min', offline: 'TikTok încă nu raportează live-ul',
     chat_disabled: 'chatul e dezactivat la acest live', chatroom_lookup_failed: 'nu găsesc camera de chat Kick',
     channel_not_found: 'canalul nu există', connector_missing: 'lipsește componenta TikTok',
+    key_rotated: 'Kick a schimbat cheia de chat, o cer pe cea nouă',
   };
   let state = null;
   let selected = null;
